@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Экологиялық инновациялар: Викторина</title>
+    <!-- QR код кітапханасы -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: radial-gradient(circle at 20% 30%, #0f2027, #203a43, #2c5364);
+            min-height: 100vh; font-family: 'Segoe UI', Roboto, sans-serif; color: #fff;
+            display: flex; justify-content: center; align-items: flex-start; padding: 20px;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(20px);
+            border-radius: 40px; padding: 30px; border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6); max-width: 800px; width: 100%;
+        }
+        h1 { font-size: 1.8rem; color: #ffb347; text-align: center; margin-bottom: 5px; }
+        .subtitle { text-align: center; color: #a8d8ea; margin-bottom: 20px; }
+        
+        /* Мұғалімге арналған стильдер */
+        .qr-wrapper { background: #fff; padding: 15px; border-radius: 15px; display: inline-block; margin-bottom: 15px; }
+        .results-box {
+            background: rgba(0,0,0,0.3); border-radius: 20px; padding: 15px; margin-top: 20px;
+            max-height: 300px; overflow-y: auto; border-left: 5px solid #2ecc71;
+        }
+        .result-item {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(255,255,255,0.1); padding: 10px 15px; border-radius: 10px; margin-bottom: 8px;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+        .student-name { font-weight: bold; color: #ffb347; }
+        .student-score { font-weight: 900; color: #2ecc71; }
+        
+        /* Оқушыға арналған стильдер */
+        .input-group { text-align: center; margin: 30px 0; }
+        input[type="text"] {
+            width: 100%; max-width: 300px; padding: 15px; border-radius: 10px; border: none;
+            font-size: 1.1rem; text-align: center; outline: none; margin-bottom: 15px;
+        }
+        .btn {
+            padding: 15px 30px; border: none; border-radius: 10px; font-weight: bold;
+            cursor: pointer; font-size: 1rem; transition: 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        .btn-primary { background: #3498db; color: #fff; width: 100%; max-width: 300px; margin: 0 auto; display: block;}
+        .btn-true { background: #2ecc71; color: #fff; width: 48%; }
+        .btn-false { background: #e74c3c; color: #fff; width: 48%; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .choice-buttons { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 15px; }
+        
+        .statement-card {
+            background: rgba(0,0,0,0.4); border-radius: 15px; padding: 20px; margin-bottom: 20px;
+            border: 2px solid rgba(255,255,255,0.1); text-align: center; font-size: 1.1rem; line-height: 1.5;
+        }
+        .statement-card.correct { border-color: #2ecc71; }
+        .statement-card.incorrect { border-color: #e74c3c; }
+
+        .explanation-box {
+            background: rgba(255,255,255,0.1); border-radius: 10px; padding: 15px; display: none;
+            border-left: 4px solid #ffb347; margin-bottom: 15px; font-size: 0.95rem;
+        }
+        .explanation-title { font-weight: bold; margin-bottom: 5px; }
+        .explanation-title.correct { color: #2ecc71; }
+        .explanation-title.incorrect { color: #e74c3c; }
+        
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <!-- ================= МҰҒАЛІМ ЭКРАНЫ ================= -->
+    <div id="teacher-panel" class="container" style="text-align: center;">
+        <h1>🌱 Экологиялық инновациялар</h1>
+        <p class="subtitle">Оқушылар осы QR-кодты сканерлеп, ойынға кіреді</p>
+        
+        <div class="qr-wrapper">
+            <div id="qrcode"></div>
+        </div>
+        
+        <div style="background: rgba(0,0,0,0.4); padding: 15px; border-radius: 15px; margin-top: 20px;">
+            <h3 style="color: #ffb347; margin-bottom: 10px;">Нәтижелер:</h3>
+            <div class="results-box" id="results-list" style="margin-top: 0; border-left: none;">
+                <p style="text-align:center; color:#aaa;">Оқушылардың нәтижелері күтілуде...</p>
+            </div>
+            <button id="clearBtn" class="btn" style="background: #e74c3c; color: #fff; margin-top: 15px; padding: 10px; width: 100%;">🗑️ Барлық нәтижені тазалау</button>
+        </div>
+    </div>
+
+    <!-- ================= ОҚУШЫ ЭКРАНЫ ================= -->
+    <div id="student-game" class="container hidden">
+        <div id="name-screen">
+            <h1 style="text-align: center; margin-bottom: 20px;">🌱 Шындық немесе Жалған?</h1>
+            <div class="input-group">
+                <p style="margin-bottom: 15px;">Аты-жөніңізді жазыңыз:</p>
+                <input type="text" id="student-name" placeholder="Аты-жөніңіз...">
+                <button class="btn btn-primary" id="start-btn">Ойынды бастау ➡️</button>
+            </div>
+        </div>
+
+        <div id="quiz-screen" class="hidden">
+            <div style="display:flex; justify-content: space-between; margin-bottom: 15px; color: #a8d8ea; font-size: 0.9rem;">
+                <span id="display-name">Қатысушы: ...</span>
+                <span>Сұрақ: <strong id="currentQ">1</strong>/<strong id="totalQ">5</strong></span>
+            </div>
+
+            <div class="statement-card" id="statementCard">
+                <div id="statementText"></div>
+            </div>
+
+            <div class="choice-buttons">
+                <button class="btn btn-true" id="trueBtn">✅ Шындық</button>
+                <button class="btn btn-false" id="falseBtn">❌ Жалған</button>
+            </div>
+
+            <div class="explanation-box" id="explanationBox">
+                <div class="explanation-title" id="explanationTitle"></div>
+                <div class="explanation-text" id="explanationText"></div>
+            </div>
+
+            <button class="btn btn-primary" id="nextBtn" style="display: none;">Келесі сұрақ ➡️</button>
+        </div>
+
+        <div id="result-screen" class="hidden" style="text-align: center;">
+            <h1>🏆 Ойын аяқталды!</h1>
+            <p style="font-size: 2.5rem; font-weight: 900; color: #2ecc71; margin: 20px 0;" id="finalScore"></p>
+            <p id="sending-status" style="color: #ffb347; font-weight: bold; margin-bottom: 20px;">Нәтиже жіберілуде...</p>
+        </div>
+    </div>
+
+    <script type="module">
+        // Firebase кітапханаларын жүктеу
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        // ==========================================
+        // 🔥 МЕНІҢ ДЕМО ДЕРЕКҚОРЫМ (БІР УАҚЫТТА 100 АДАМҒА ДЕЙІН)
+        // ==========================================
+        const firebaseConfig = {
+            databaseURL: "https://eco-quiz-test-7c9f2-default-rtdb.firebaseio.com/"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const resultsRef = ref(db, 'results');
+
+        // Бетті анықтау
+        const urlParams = new URLSearchParams(window.location.search);
+        const isStudent = urlParams.get('game') === 'true';
+
+        const teacherPanel = document.getElementById('teacher-panel');
+        const studentGame = document.getElementById('student-game');
+
+        if (!isStudent) {
+            // ================= МҰҒАЛІМ БӨЛІГІ =================
+            teacherPanel.classList.remove('hidden');
+            studentGame.classList.add('hidden');
+
+            // QR код генерациясы
+            const currentUrl = window.location.href.split('?')[0];
+            const gameUrl = currentUrl + '?game=true';
+            
+            new QRCode(document.getElementById("qrcode"), {
+                text: gameUrl,
+                width: 250,
+                height: 250,
+                colorDark : "#000000",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+
+            // Дерекқорды нақты уақытта тыңдау (Real-time)
+            onValue(resultsRef, (snapshot) => {
+                const resultsList = document.getElementById('results-list');
+                const data = snapshot.val();
+
+                if (!data) {
+                    resultsList.innerHTML = '<p style="text-align:center; color:#aaa;">Оқушылардың нәтижелері күтілуде...</p>';
+                    return;
+                }
+
+                // Деректерді массивке айналдыру
+                const resultsArray = Object.values(data);
+                
+                // Уақыты бойынша сұрыптау (жаңалары жоғарыда)
+                resultsArray.sort((a, b) => b.timestamp - a.timestamp);
+
+                resultsList.innerHTML = '';
+                resultsArray.forEach(student => {
+                    const div = document.createElement('div');
+                    div.className = 'result-item';
+                    div.innerHTML = `
+                        <span class="student-name">👤 ${student.name}</span>
+                        <span class="student-score">${student.score}/50 ұпай</span>
+                    `;
+                    resultsList.appendChild(div);
+                });
+            });
+
+            // Тазалау батырмасы
+            document.getElementById('clearBtn').addEventListener('click', () => {
+                if(confirm("Барлық нәтижелерді өшіруге сенімдісіз бе?")) {
+                    remove(resultsRef);
+                }
+            });
+
+        } else {
+            // ================= ОҚУШЫ БӨЛІГІ =================
+            teacherPanel.classList.add('hidden');
+            studentGame.classList.remove('hidden');
+
+            let studentName = "";
+            let currentIndex = 0;
+            let score = 0;
+
+            const QUESTIONS = [
+                { statement: "«Жасыл сутек» табиғи газды немесе көмірді қайта өңдеу арқылы алынады, сондықтан өндіріс кезінде атмосфераға көп мөлшерде көмірқышқыл газы бөлінеді.", isTrue: false, explanation: "«Жасыл сутек» күн, жел сияқты жаңартылатын энергия көздерінің көмегімен суды электролиздеу арқылы өндіріледі." },
+                { statement: "Көміртекті ұстау және сақтау (CCS) технологиясы ірі зауыттардан шығатын CO₂ газын ауаға жібермей ұстап қалып, жер астына оқшаулауға мүмкіндік береді.", isTrue: true, explanation: "Бұл тұжырым шындыққа сәйкес келеді." },
+                { statement: "Вертикальды фермалар дәстүрлі егістік алқаптарға қарағанда суды бірнеше есе көп жұмсайды және тек тропиктік климатта ғана жұмыс істейді.", isTrue: false, explanation: "Вертикальды фермалар суды 90–95%-ға дейін үнемдейді және кез келген климатта жұмыс істейді." },
+                { statement: "Биопластик пен экологиялық таза қаптамаларды енгізу қоршаған ортадағы пластик қалдықтарын азайтуға көмектескенімен, оларды өндіру құны қымбат болуы мүмкін.", isTrue: true, explanation: "Бұл тұжырым шындыққа сәйкес келеді." },
+                { statement: "Күн және жел электр станциялары ауа райы мен тәулік уақытына тәуелді емес, сондықтан олар қосымша энергия жинақтағыш батареяларды қажет етпейді.", isTrue: false, explanation: "Күн мен жел ауа райына тәуелді, сондықтан энергияны жинақтау үшін аккумуляторлар қажет." }
+            ];
+
+            document.getElementById('start-btn').onclick = function() {
+                studentName = document.getElementById('student-name').value.trim();
+                if (!studentName) {
+                    alert("Өтінемін, есіміңізді жазыңыз!");
+                    return;
+                }
+                document.getElementById('name-screen').classList.add('hidden');
+                document.getElementById('quiz-screen').classList.remove('hidden');
+                document.getElementById('display-name').innerText = `Қатысушы: ${studentName}`;
+                loadQuestion();
+            };
+
+            function loadQuestion() {
+                const q = QUESTIONS[currentIndex];
+                document.getElementById('statementText').innerText = q.statement;
+                document.getElementById('currentQ').innerText = currentIndex + 1;
+                document.getElementById('totalQ').innerText = QUESTIONS.length;
+                
+                document.getElementById('trueBtn').disabled = false;
+                document.getElementById('falseBtn').disabled = false;
+                document.getElementById('statementCard').className = 'statement-card';
+                document.getElementById('explanationBox').style.display = 'none';
+                document.getElementById('nextBtn').style.display = 'none';
+            }
+
+            function handleAnswer(userSaysTrue) {
+                const q = QUESTIONS[currentIndex];
+                const isCorrect = (userSaysTrue === q.isTrue);
+                
+                document.getElementById('trueBtn').disabled = true;
+                document.getElementById('falseBtn').disabled = true;
+                const card = document.getElementById('statementCard');
+
+                if (isCorrect) {
+                    score += 10;
+                    card.classList.add('correct');
+                    document.getElementById('explanationTitle').innerText = "✅ Дұрыс!";
+                    document.getElementById('explanationTitle').className = "explanation-title correct";
+                } else {
+                    card.classList.add('incorrect');
+                    document.getElementById('explanationTitle').innerText = "❌ Қате!";
+                    document.getElementById('explanationTitle').className = "explanation-title incorrect";
+                }
+
+                document.getElementById('explanationText').innerText = q.explanation;
+                document.getElementById('explanationBox').style.display = 'block';
+                document.getElementById('nextBtn').style.display = 'block';
+                
+                if (currentIndex === QUESTIONS.length - 1) {
+                    document.getElementById('nextBtn').innerText = "Нәтижені аяқтау 🏆";
+                }
+            }
+
+            document.getElementById('nextBtn').onclick = async function() {
+                currentIndex++;
+                if (currentIndex >= QUESTIONS.length) {
+                    document.getElementById('quiz-screen').classList.add('hidden');
+                    document.getElementById('result-screen').classList.remove('hidden');
+                    document.getElementById('finalScore').innerText = `${score}/50 ұпай`;
+                    document.getElementById('sending-status').innerText = "⏳ Нәтиже мұғалімге жіберілуде...";
+
+                    // Нәтижені Firebase-ке жіберу
+                    try {
+                        await push(resultsRef, {
+                            name: studentName,
+                            score: score,
+                            timestamp: Date.now()
+                        });
+                        document.getElementById('sending-status').innerText = "✅ Нәтиже сәтті жіберілді! Мұғалімге көрінеді.";
+                    } catch (error) {
+                        document.getElementById('sending-status').innerText = "❌ Қате кетті. Интернетті тексеріңіз.";
+                        console.error(error);
+                    }
+                    return;
+                }
+                loadQuestion();
+            };
+
+            document.getElementById('trueBtn').onclick = function() { handleAnswer(true); };
+            document.getElementById('falseBtn').onclick = function() { handleAnswer(false); };
+        }
+    </script>
+</body>
+</html>
